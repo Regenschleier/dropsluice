@@ -160,10 +160,20 @@
     }
   }
 
-  $('refresh').addEventListener('click', () => {
-    pollActive();
-    renderLocal();
-    loadHistory();
+  $('refresh').addEventListener('click', async () => {
+    const btn = $('refresh');
+    if (btn.classList.contains('spin')) return;
+    btn.classList.add('spin');
+    const started = Date.now();
+    try {
+      pollActive();
+      renderLocal();
+      await loadHistory();
+    } finally {
+      const rest = 450 - (Date.now() - started);
+      if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+      btn.classList.remove('spin');
+    }
   });
 
   $('openFolder').addEventListener('click', () => {

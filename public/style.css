@@ -384,3 +384,8 @@ button.sortbtn.dir { padding: 5px 9px; margin-left: auto; }
 /* 下载页每行的「解压 / 所在目录」按钮：别被 .card button 的 width:100% 撑开 */
 .row .row-actions { display: flex; gap: 6px; flex: 0 0 auto; margin-left: 8px; }
 .row .row-actions button.mini { width: auto; flex: 0 0 auto; padding: 4px 10px; font-size: 12.5px; }
+/* 刷新键转一圈（转完由 JS 摘掉 spin 类） */
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+.icon.spin svg { animation: ds-spin .8s linear infinite; }
+.icon.spin { opacity: .8; pointer-events: none; }
+button.icon.spin { pointer-events: none; }

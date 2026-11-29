@@ -346,7 +346,21 @@
   }
 
   $('home').onclick = () => showRoots();
-  $('refresh').onclick = () => (cwd ? load(cwd, { push: false }) : showRoots());
+
+  const refreshBtn = $('refresh');
+  refreshBtn.onclick = async () => {
+    if (refreshBtn.classList.contains('spin')) return;
+    refreshBtn.classList.add('spin');
+    const started = Date.now();
+    try {
+      if (cwd) await load(cwd, { push: false });
+      else await showRoots();
+    } finally {
+      const rest = 450 - (Date.now() - started);
+      if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+      refreshBtn.classList.remove('spin');
+    }
+  };
 
   // 安卓手势返回：WebView 回退到上一条历史，我们把它翻译成「回上一层目录」。
   window.addEventListener('popstate', (ev) => {
