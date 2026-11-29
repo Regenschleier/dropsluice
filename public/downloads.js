@@ -26,7 +26,7 @@
 
   const KIND = { download: '下载', upload: '上传', zip: '打包下载' };
 
-  function row(name, sub, onClick) {
+  function row(name, sub, onClick, actions) {
     const li = document.createElement('li');
     li.className = 'row';
     const left = document.createElement('div');
@@ -42,6 +42,21 @@
     if (onClick) {
       li.style.cursor = 'pointer';
       li.addEventListener('click', onClick);
+    }
+    if (actions && actions.length) {
+      const box = document.createElement('div');
+      box.className = 'row-actions';
+      for (const a of actions) {
+        const b = document.createElement('button');
+        b.className = 'mini';
+        b.textContent = a.label;
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          a.run();
+        });
+        box.append(b);
+      }
+      li.append(box);
     }
     return li;
   }
@@ -87,10 +102,39 @@
     }
     $('localEmpty').classList.toggle('hidden', items.length > 0);
     for (const it of items) {
+      const isZip = /\.zip$/i.test(it.name || '');
+      const actions = [];
+      if (isZip && typeof bridge.unzipDownload === 'function') {
+        actions.push({
+          label: '解压',
+          run: () => {
+            let res;
+            try {
+              res = JSON.parse(bridge.unzipDownload(it.id) || '{}');
+            } catch {
+              res = { ok: false, error: 'parse' };
+            }
+            if (res && res.ok) {
+              const where = res.dir || '下载/解压';
+              if (confirm(`解压好了：${where}（${res.count || 0} 个文件）\n\n要现在打开这个目录吗？`)) {
+                if (typeof bridge.openDownloadFolder === 'function') bridge.openDownloadFolder(it.id);
+              }
+            } else {
+              alert(`解压失败：${(res && res.error) || '未知原因'}\n\n如果是加密压缩包，或者文件已经不在了，就换个方式打开吧。`);
+            }
+          },
+        });
+      }
+      if (typeof bridge.openDownloadFolder === 'function') {
+        actions.push({
+          label: '所在目录',
+          run: () => bridge.openDownloadFolder(it.id),
+        });
+      }
       box.append(row(it.name, `${fmtBytes(it.size)} · ${fmtTime(it.at)}`, () => {
         const ok = bridge.openDownload(it.id);
         if (!ok) alert('打不开这个文件：可能已经被删掉了，或者手机上没有能打开它的应用。');
-      }));
+      }, actions));
     }
   }
 

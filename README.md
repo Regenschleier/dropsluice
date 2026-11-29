@@ -6,17 +6,17 @@
 
 电脑端有三种跑法——装成 DeepSeek Harness 的插件（输入框上方会出现「传到手机」）、命令行跑 `node server.mjs`、或者双击一个 exe。三种是同一份代码，只用 Node 内置模块，不用装任何第三方依赖。
 
-## 下载（v1.0.17）
+## 下载（v1.0.18）
 
 **手机装这个**（仓库里的 apk 原文件，后缀就是 `.apk`，不会被当成 zip）：
 
-- [从 Gitee 下载](https://gitee.com/rain-veil/drop-sluice/raw/master/download/DropSluice-1.0.17.apk)（国内直连）
-- [从 GitHub 下载](https://github.com/Regenschleier/dropsluice/raw/master/download/DropSluice-1.0.17.apk)
+- [从 Gitee 下载](https://gitee.com/rain-veil/drop-sluice/raw/master/download/DropSluice-1.0.18.apk)（国内直连）
+- [从 GitHub 下载](https://github.com/Regenschleier/dropsluice/raw/master/download/DropSluice-1.0.18.apk)
 
 **电脑端二选一**：
 
-- 安装向导：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.0.17/DropSluice-Setup-1.0.17.exe) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-Setup-1.0.17.exe)
-- 解压就能用：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.0.17/DropSluice-1.0.17-portable.zip) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-1.0.17-portable.zip)
+- 安装向导：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.0.18/DropSluice-Setup-1.0.18.exe) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-Setup-1.0.18.exe)
+- 解压就能用：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.0.18/DropSluice-1.0.18-portable.zip) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-1.0.18-portable.zip)
 
 > Gitee 的 Release 附件会把 apk 标成 `application/zip`（它按文件头猜类型），手机接下来会被当成压缩包，所以 apk 单独放在仓库里走上面的直链。
 > 如果已经误下了那个 zip：它就是完整的 apk，把后缀改回 `.apk` 一样能装。
@@ -24,9 +24,9 @@
 校验值（两个仓库是同一份文件）：
 
 ```
-24D2199646B546739DA381DF4DB6EBE7D90AF47C22710D07E63DFF106D283498  DropSluice-1.0.17.apk
-5D1F26271D4C5527ACFCB022162C53C6D4B845E1BAEFEC0B5DCF9931AC1446F0  DropSluice-Setup-1.0.17.exe
-32849EBAB716DBAD5E4D2D4394C1CF2509294340FD82A3F83FB609CBC6B5795B  DropSluice-1.0.17-portable.zip
+7C27A0823425509C2DF345A222D017B7190641585952FFB14B03C84A210507A7  DropSluice-1.0.18.apk
+1B90B3078AC32B6024A2882216C990411363F281861E7A809C541B7EC73E53BA  DropSluice-Setup-1.0.18.exe
+CC6BA2812E8551CA0F00545AD2E2A5A948F7C23831EF4E7814B049D80EB88513  DropSluice-1.0.18-portable.zip
 ```
 
 ---
@@ -50,6 +50,10 @@
 **勾几个一起下。** 长按任意一行进多选，选完点「下载所选」，打成一个 zip 一次下。
 
 **下载页。** 右上角 ⬇：正在传的、手机里已下载的、这台电脑的传输记录，都在这一页。
+
+**返回不跳回顶上。** 在一堆文件里点开某个文件、再返回，列表还停在你刚才那一屏。
+
+**手机上直接解压。** 下载页里点已下好的 zip 旁边的「解压」，就地解成 `下载/解压/<包名>/`，解完可以一键打开所在目录。
 
 **开传前先看盘。** 目标盘放不下就直接拦下来并告诉你还差多少，不会让你白传半小时。
 
@@ -280,9 +284,9 @@ python verify/decode-panel-qr.py               # 把面板上的二维码 SVG �
 
 | 产物 | 大小 | 怎么用 | 适合谁 |
 | --- | --- | --- | --- |
-| `dist/DropSluice-1.0.17-portable.zip` | ~33 MB | 解压，双击 `一键开始.bat` | 想立刻用、不想装东西 |
+| `dist/DropSluice-1.0.18-portable.zip` | ~33 MB | 解压，双击 `一键开始.bat` | 想立刻用、不想装东西 |
 | `dist/DropSluice.exe` | ~90 MB | 直接双击（单文件，自带 Node） | 自己放个地方跑 |
-| `dist/DropSluice-Setup-1.0.17.exe` | ~24 MB | 安装向导 → 开始菜单 | 想「像正常软件那样装上」 |
+| `dist/DropSluice-Setup-1.0.18.exe` | ~24 MB | 安装向导 → 开始菜单 | 想「像正常软件那样装上」 |
 
 exe 是**单文件**：Node 官方 SEA（Single Executable Application）把 `outfile + node.exe` 缝在一起，`public/`、`desktop/` 里的 6 个文件作为 assets 内嵌，双击即用，目标机器**不需要装 Node**。
 
@@ -320,7 +324,7 @@ winget install --id JRSoftware.InnoSetup --accept-source-agreements --accept-pac
 # ② 抓简体中文语言包到 build\tools\ChineseSimplified.isl（Inno 自带 Languages\ 里没有中文）
 node scripts/fetch-inno-chinese.mjs
 
-# ③ 编译：产物是 dist\DropSluice-Setup-1.0.17.exe
+# ③ 编译：产物是 dist\DropSluice-Setup-1.0.18.exe
 "C:\Users\<你>\AppData\Local\Programs\Inno Setup 6\ISCC.exe" installer\dropsluice.iss
 ```
 
@@ -401,7 +405,7 @@ keytool -genkeypair -keystore build/dropsluice-release.jks -alias dropsluice `
 
 **未验证（不做任何保证）：**
 
-- **安装包（`DropSluice-Setup-1.0.17.exe`）的安装过程没能在本机跑通**：编译成功、Inno 的编译期校验也过，但在这台机器上，安装进程往 `C:\Program Files`、`%LOCALAPPDATA%\Programs`、`HKCU\...\Uninstall` 写东西时一律 `错误 5: 拒绝访问`——连一个只有三行的最小 Inno 脚本也一样失败。这是**本机环境**的限制（DSH 起的进程都是提权进程，Inno 为此会切到一个受限令牌），不是脚本写错。所以「双击 → 装进 Program Files → 开始菜单 → 卸载」这条链路**请你亲手试一次**；如果它报错，直接用绿色包，功能完全一样，只是不写注册表、不建开始菜单。
+- **安装包（`DropSluice-Setup-1.0.18.exe`）的安装过程没能在本机跑通**：编译成功、Inno 的编译期校验也过，但在这台机器上，安装进程往 `C:\Program Files`、`%LOCALAPPDATA%\Programs`、`HKCU\...\Uninstall` 写东西时一律 `错误 5: 拒绝访问`——连一个只有三行的最小 Inno 脚本也一样失败。这是**本机环境**的限制（DSH 起的进程都是提权进程，Inno 为此会切到一个受限令牌），不是脚本写错。所以「双击 → 装进 Program Files → 开始菜单 → 卸载」这条链路**请你亲手试一次**；如果它报错，直接用绿色包，功能完全一样，只是不写注册表、不建开始菜单。
 - **APK 已经装到真机上并打开过**（截图里是 1.0.9 之后那套「打不开这台电脑 / net::ERR_CONNECTION_ABORTED」错误页，附目标地址与两个按钮），但**相机扫码、下载保存路径、返回手势**这三项还没逐条确认；CameraX 在这个机型上的预览表现也未单独验证。
 - **真机扫码（App）**：写这份文档的机器上没有可用的手机取件环境，所有"手机端"结论来自 HTTP 层自测（同一套 API、同一套 cookie 逻辑），没有经过真手机。手机浏览器被网关挡掉这件事有自测覆盖（403 引导页 / App 的 UA 放行 / `/apk` 可下载）。
 - **Tailscale 跨网这条线没在真手机上走过**：电脑这一端已经登录并拿到 `100.x` 地址、面板/终端/二维码都验证过，自测只覆盖「`100.64/10` 判定」和「状态里有 tailnet 段」；手机装 Tailscale 后扫远程码、真的传完一个文件，还要你亲手试。

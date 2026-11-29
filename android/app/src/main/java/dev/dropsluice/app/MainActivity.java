@@ -10,6 +10,7 @@ import android.view.Window;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -20,12 +21,14 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -34,6 +37,13 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -192,6 +202,185 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(MainActivity.this, R.string.no_app_for_file, Toast.LENGTH_LONG).show();
                 }
             });
+        }
+
+        /** 直接跳到「下载」这个目录（比 openDownloadsFolder 更贴近「到保存地」）。 */
+        @JavascriptInterface
+        public boolean openDownloadFolder(final long id) {
+            void_ignore(id);
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload"),
+                        "vnd.android.document/directory");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
+                    return true;
+                } catch (Exception e2) {
+                    Toast.makeText(MainActivity.this, R.string.no_app_for_file, Toast.LENGTH_LONG).show();
+                    return false;
+                }
+            }
+        }
+
+        /**
+         * 就地把一个已下载的 zip 解开。放在 下载/解压/&lt;zip名&gt;/ 下面：
+         * Android 10 起走 MediaStore（不用申请存储权限），更早的版本直接写公开下载目录。
+         * 返回给网页的是 JSON：{ok:true,dir,count} 或 {ok:false,error}。
+         */
+        @JavascriptInterface
+        public String unzipDownload(final long id) {
+            JSONObject out = new JSONObject();
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) return unzipFail(out, "no_download_manager");
+            Uri uri = dm.getUriForDownloadedFile(id);
+            if (uri == null) return unzipFail(out, "no_file");
+
+            String title = "";
+            try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                if (c != null && c.moveToFirst()) {
+                    int i = c.getColumnIndex(DownloadManager.COLUMN_TITLE);
+                    if (i >= 0) title = c.getString(i);
+                }
+            } catch (Exception ignored) {
+                // 拿不到名字就用默认名
+            }
+            String base = safeBaseName(title);
+            int count = 0;
+            try (InputStream raw = getContentResolver().openInputStream(uri)) {
+                if (raw == null) return unzipFail(out, "no_stream");
+                ZipInputStream zin = new ZipInputStream(new BufferedInputStream(raw));
+                ZipEntry entry;
+                byte[] buf = new byte[64 * 1024];
+                while ((entry = zin.getNextEntry()) != null) {
+                    String rel = safeEntryPath(entry.getName());
+                    if (rel == null || entry.isDirectory()) {
+                        zin.closeEntry();
+                        continue;
+                    }
+                    rel = base + "/" + rel;
+                    OutputStream os = openDownloadsFile(rel);
+                    if (os == null) {
+                        zin.closeEntry();
+                        continue;
+                    }
+                    try (OutputStream target = os) {
+                        int n;
+                        while ((n = zin.read(buf)) > 0) target.write(buf, 0, n);
+                    }
+                    count++;
+                    zin.closeEntry();
+                }
+                zin.close();
+            } catch (Exception e) {
+                return unzipFail(out, String.valueOf(e.getMessage()));
+            }
+            try {
+                out.put("ok", true);
+                out.put("dir", "下载/解压/" + base);
+                out.put("count", count);
+            } catch (Exception ignored) {
+                // JSONObject 不会因为这些键失败，兜底而已
+            }
+            return out.toString();
+        }
+
+        private String unzipFail(JSONObject out, String why) {
+            try {
+                out.put("ok", false);
+                out.put("error", why);
+            } catch (Exception ignored) {
+                // 同上
+            }
+            return out.toString();
+        }
+
+        /** 去掉扩展名与非法字符，得到「下载/解压/<base>/」里的 base。 */
+        private String safeBaseName(String title) {
+            String s = title == null ? "" : title.trim();
+            if (s.toLowerCase().endsWith(".zip")) s = s.substring(0, s.length() - 4);
+            s = s.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_").trim();
+            if (s.isEmpty()) s = "解压结果";
+            return s;
+        }
+
+        /** 挡住 zip slip：不许绝对路径、不许 .. 段；返回相对路径（用 / 分隔）。 */
+        private String safeEntryPath(String name) {
+            if (name == null) return null;
+            String p = name.replace('\\', '/');
+            StringBuilder sb = new StringBuilder();
+            for (String seg : p.split("/")) {
+                if (seg.isEmpty() || ".".equals(seg)) continue;
+                if ("..".equals(seg)) return null;
+                if (sb.length() > 0) sb.append('/');
+                sb.append(seg);
+            }
+            return sb.length() == 0 ? null : sb.toString();
+        }
+
+        /**
+         * 在「下载」目录下创建一个文件并返回输出流：
+         * API 29+ 用 MediaStore（RELATIVE_PATH 支持子目录），更早版本用 File。
+         */
+        private OutputStream openDownloadsFile(String relPath) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    int slash = relPath.lastIndexOf('/');
+                    String dir = "解压/" + (slash > 0 ? relPath.substring(0, slash) : "");
+                    String name = slash >= 0 ? relPath.substring(slash + 1) : relPath;
+                    String mime = mimeOf(name);
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + dir);
+                    v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri item = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (item == null) return null;
+                    OutputStream raw = getContentResolver().openOutputStream(item);
+                    if (raw == null) return null;
+                    return new OutputStream() {
+                        @Override
+                        public void write(int b) throws java.io.IOException {
+                            raw.write(b);
+                        }
+
+                        @Override
+                        public void write(byte[] b, int off, int len) throws java.io.IOException {
+                            raw.write(b, off, len);
+                        }
+
+                        @Override
+                        public void close() throws java.io.IOException {
+                            raw.close();
+                            ContentValues done = new ContentValues();
+                            done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                            getContentResolver().update(item, done, null, null);
+                        }
+                    };
+                }
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "解压");
+                File f = new File(dir, relPath);
+                File parent = f.getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs()) return null;
+                return new FileOutputStream(f);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        private String mimeOf(String name) {
+            int dot = name.lastIndexOf('.');
+            String ext = dot >= 0 ? name.substring(dot + 1).toLowerCase() : "";
+            String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+            return m == null ? "application/octet-stream" : m;
+        }
+
+        /** 只是为了消掉「参数没用到」的告警：这个接口按 id 留着，将来可以定位到具体文件。 */
+        private void void_ignore(long ignored) {
+            // no-op
         }
     }
 

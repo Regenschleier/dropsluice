@@ -15,6 +15,40 @@
 
   let cwd = null;          // 当前目录（绝对路径）
   let entries = [];        // 当前目录内容
+
+  /* 记住每个目录滚到哪儿了：点开文件看完返回、或者从预览页退回来，别再跳回顶部。
+     存 sessionStorage，因为预览页是另一次页面加载，内存里的 Map 活不过去。 */
+  const SCROLL_KEY = 'ds.scroll';
+  function readScrollMap() {
+    try {
+      return JSON.parse(sessionStorage.getItem(SCROLL_KEY) || '{}') || {};
+    } catch {
+      return {};
+    }
+  }
+  function saveScroll(path, y) {
+    if (!path) return;
+    const m = readScrollMap();
+    m[path] = Math.max(0, Math.round(y || 0));
+    try {
+      sessionStorage.setItem(SCROLL_KEY, JSON.stringify(m));
+    } catch {
+      /* 存不下就算了，不影响浏览 */
+    }
+  }
+  function scrollTopOf(path) {
+    const v = readScrollMap()[path];
+    return typeof v === 'number' ? v : 0;
+  }
+  let scrollTimer = null;
+  window.addEventListener('scroll', () => {
+    if (!cwd) return;
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(() => {
+      scrollTimer = null;
+      saveScroll(cwd, window.scrollY);
+    }, 150);
+  }, { passive: true });
   let selecting = false;   // 多选模式（长按文件/文件夹进入）
   const selected = new Set(); // 选中的绝对路径
   let rootsData = null;
@@ -150,6 +184,9 @@
         a.href = `/api/download?path=${encodeURIComponent(full)}`;
         a.setAttribute('download', e.name);
       }
+      const rememberBeforeLeave = () => saveScroll(cwd, window.scrollY);
+      a.addEventListener('click', rememberBeforeLeave, { capture: true });
+      a.addEventListener('touchstart', rememberBeforeLeave, { passive: true });
       a.innerHTML = `<span class="ico">${iconFor(e)}</span><span class="name"></span><span class="meta"></span>`;
       a.querySelector('.name').textContent = e.name;
       const meta = e.type === 'dir'
@@ -253,7 +290,9 @@
       // 不记的话一划就直接退出 App。
       if (push) history.pushState({ path: cwd }, '', `#${encodeURIComponent(cwd)}`);
       else history.replaceState({ path: cwd }, '', `#${encodeURIComponent(cwd)}`);
-      window.scrollTo({ top: 0 });
+      // 从预览页/下载退回来时回到原来那一屏；进新目录仍然从顶部开始
+      const backTo = push ? 0 : scrollTopOf(cwd);
+      requestAnimationFrame(() => window.scrollTo({ top: backTo }));
     } catch (err) {
       setStatus(`打不开：${err.message}`, true);
     }

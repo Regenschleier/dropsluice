@@ -90,7 +90,7 @@ const FORBIDDEN = [
   { name: '发布产物目录 dist/', re: /^dist\// },
   { name: '运行状态目录 .data/', re: /^\.data\// },
   { name: '签名库 .jks', re: /\.jks$/i },
-  { name: '二进制包 .apk/.exe/.zip', re: /\.(apk|exe|zip)$/i },
+  { name: '二进制包 .apk/.exe/.zip', re: /\.(apk|exe|zip)$/i, allow: /^download\// },
   { name: '交接笔记 HANDOFF*', re: /HANDOFF/i },
   { name: 'token 缓存文件', re: /gh-token|\.token$/i },
   { name: '依赖目录 node_modules/', re: /node_modules\// },
@@ -100,6 +100,7 @@ const FORBIDDEN = [
 const misplaced = [];
 for (const rel of files) {
   for (const f of FORBIDDEN) {
+    if (f.allow && f.allow.test(rel)) continue;
     if (f.re.test(rel)) misplaced.push(`${rel}（${f.name}）`);
   }
 }

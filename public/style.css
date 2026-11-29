@@ -381,3 +381,6 @@ button.sortbtn.dir { padding: 5px 9px; margin-left: auto; }
 #inboxList button.mini,
 #inboxList button.mini:active { width: auto; flex: 0 0 auto; }
 .card-head h2 { flex: 1 1 auto; min-width: 0; }
+/* 下载页每行的「解压 / 所在目录」按钮：别被 .card button 的 width:100% 撑开 */
+.row .row-actions { display: flex; gap: 6px; flex: 0 0 auto; margin-left: 8px; }
+.row .row-actions button.mini { width: auto; flex: 0 0 auto; padding: 4px 10px; font-size: 12.5px; }
