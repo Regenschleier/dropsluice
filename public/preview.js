@@ -38,6 +38,143 @@ function wireBackToList() {
   if (b) b.onclick = () => history.back();
 }
 
+function enableZoom(wrap, img) {
+  const MAX = 5;
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  let startDist = 0;
+  let startScale = 1;
+  let startMid = { x: 0, y: 0 };
+  let startTx = 0;
+  let startTy = 0;
+  let startPt = null;
+  let moved = 0;
+  let lastTapAt = 0;
+  let lastTapPos = { x: 0, y: 0 };
+
+  const size = () => ({ w: img.clientWidth || 1, h: img.clientHeight || 1 });
+
+  function clamp() {
+    const { w, h } = size();
+    const maxX = Math.max(0, (w * scale - w) / 2);
+    const maxY = Math.max(0, (h * scale - h) / 2);
+    tx = Math.min(maxX, Math.max(-maxX, tx));
+    ty = Math.min(maxY, Math.max(-maxY, ty));
+  }
+
+  function apply(smooth) {
+    img.style.transition = smooth ? 'transform .18s ease-out' : 'none';
+    img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    wrap.style.touchAction = scale > 1.01 ? 'none' : 'pan-y';
+  }
+
+  function reset() {
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    apply(true);
+  }
+
+  function toggleAt(x, y) {
+    if (scale > 1.01) { reset(); return; }
+    const rect = img.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    scale = 2.5;
+    tx = (cx - x) * (scale - 1);
+    ty = (cy - y) * (scale - 1);
+    clamp();
+    apply(true);
+  }
+
+  wrap.addEventListener('touchstart', (e) => {
+    moved = 0;
+    if (e.touches.length === 2) {
+      const [a, b] = e.touches;
+      startDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+      startScale = scale;
+      startMid = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+      startTx = tx;
+      startTy = ty;
+    } else if (e.touches.length === 1) {
+      startPt = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx, ty };
+    }
+  }, { passive: true });
+
+  wrap.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && startDist) {
+      const [a, b] = e.touches;
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+      const next = Math.min(MAX, Math.max(1, startScale * (d / startDist)));
+      const mid = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+      const k = scale ? next / startScale : 1;
+      tx = startTx * k + (mid.x - startMid.x);
+      ty = startTy * k + (mid.y - startMid.y);
+      scale = next;
+      clamp();
+      apply(false);
+      e.preventDefault();
+    } else if (e.touches.length === 1 && startPt) {
+      const t = e.touches[0];
+      const dx = t.clientX - startPt.x;
+      const dy = t.clientY - startPt.y;
+      moved = Math.max(moved, Math.hypot(dx, dy));
+      if (scale > 1.01) {
+        tx = startPt.tx + dx;
+        ty = startPt.ty + dy;
+        clamp();
+        apply(false);
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
+
+  wrap.addEventListener('touchend', (e) => {
+    if (e.touches.length > 0) return;
+    const t = e.changedTouches[0];
+    if (moved < 8) {
+      const now = Date.now();
+      if (now - lastTapAt < 320 && Math.hypot(t.clientX - lastTapPos.x, t.clientY - lastTapPos.y) < 48) {
+        toggleAt(t.clientX, t.clientY);
+        lastTapAt = 0;
+      } else {
+        lastTapAt = now;
+        lastTapPos = { x: t.clientX, y: t.clientY };
+      }
+    }
+    startPt = null;
+    startDist = 0;
+    if (scale < 1.05) reset();
+  });
+
+  wrap.addEventListener('dblclick', (e) => toggleAt(e.clientX, e.clientY));
+
+  wrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const next = Math.min(MAX, Math.max(1, scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+    if (next < 1.05) { reset(); return; }
+    scale = next;
+    clamp();
+    apply(false);
+  }, { passive: false });
+
+  function zoomBy(factor) {
+    const rect = img.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const next = Math.min(MAX, Math.max(1, scale * factor));
+    if (next < 1.05) { reset(); return; }
+    tx = tx * (next / scale);
+    ty = ty * (next / scale);
+    scale = next;
+    clamp();
+    apply(true);
+  }
+
+  return { zoomBy, reset, toggleAt };
+}
+
 async function showImage(info) {
   const wrap = document.createElement('div');
   wrap.className = 'pv-img-wrap';
@@ -46,9 +183,30 @@ async function showImage(info) {
   img.alt = info.name;
   img.src = `/api/download?path=${encodeURIComponent(info.path)}&inline=1`;
   img.onerror = () => note(`<span class="big">🖼️</span><b>这张图打不开</b><br>可能是格式手机浏览器不支持（例如 HEIC），可以下载后用相册看。${actions(info.path)}`) || wireBackToList();
-  img.onclick = () => img.classList.toggle('zoomed');
   wrap.appendChild(img);
+  const tip = document.createElement('div');
+  tip.className = 'pv-zoom-tip';
+  tip.textContent = '双指捏合或双击放大，拖动看细节';
+  wrap.appendChild(tip);
+  const zoom = enableZoom(wrap, img);
+  const bar = document.createElement('div');
+  bar.className = 'pv-zoom-bar';
+  const mk = (label, title, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.textContent = label;
+    b.title = title;
+    b.onclick = fn;
+    bar.appendChild(b);
+    return b;
+  };
+  mk('＋', '放大', () => zoom.zoomBy(1.6));
+  mk('－', '缩小', () => zoom.zoomBy(1 / 1.6));
+  mk('复位', '恢复原始大小', () => zoom.reset());
+  wrap.appendChild(bar);
   body.replaceChildren(wrap);
+  setTimeout(() => { tip.style.opacity = '0'; }, 3200);
 }
 
 async function showText(info) {
