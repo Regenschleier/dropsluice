@@ -116,7 +116,9 @@
             }
             if (res && res.ok) {
               const where = res.dir || '下载/解压';
-              if (confirm(`解压好了：${where}（${res.count || 0} 个文件）\n\n要现在打开这个目录吗？`)) {
+              const imgs = res.images || 0;
+              const tail = imgs > 0 ? `\n\n其中 ${imgs} 张图片已经放进相册（${res.album || '相册/DropSluice'}）。` : '';
+              if (confirm(`解压好了：${where}（${res.count || 0} 个文件）${tail}\n\n要现在打开这个目录吗？`)) {
                 if (typeof bridge.openDownloadFolder === 'function') bridge.openDownloadFolder(it.id);
               }
             } else {

@@ -10,9 +10,11 @@ import android.view.Window;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
@@ -42,6 +44,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import android.widget.Button;
@@ -79,6 +82,12 @@ public class MainActivity extends AppCompatActivity {
     private View webContainer;
     private ValueCallback<Uri[]> fileCallback;
 
+    /** 网页调用的桥；下载完成的监听也要用它复用同一套解压逻辑。 */
+    private NativeBridge bridge;
+
+    /** 系统「下载完成」广播的接收器；onDestroy 里注销。 */
+    private BroadcastReceiver downloadWatcher;
+
     /** 连接中/连不上时盖在网页上的那层：白屏是最没法交代的状态，宁可多说一句。 */
     private View connOverlay;
     private View connSpinner;
@@ -113,7 +122,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnManual).setOnClickListener(v -> promptManualUrl());
 
         configureWebView();
-
+        registerDownloadWatcher();
         String origin = prefs().getString(KEY_ORIGIN, null);
         if (origin == null) {
             showEmpty(true);
@@ -129,6 +138,69 @@ public class MainActivity extends AppCompatActivity {
     private SharedPreferences prefs() {
         return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
+
+    /**
+     * 下载一完成就自动解压 zip。系统发 ACTION_DOWNLOAD_COMPLETE，
+     * 这里只处理「下载成功的 zip」；解过的下载 id 记在 prefs 里，避免重复解。
+     * 图片进相册（Pictures/DropSluice/&lt;包名&gt;），其它文件进 下载/解压/&lt;包名&gt;。
+     */
+    private void registerDownloadWatcher() {
+        downloadWatcher = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                final long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+                if (id < 0) return;
+                new Thread(() -> autoUnzip(id), "drop-auto-unzip").start();
+            }
+        };
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(downloadWatcher, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(downloadWatcher, filter);
+        }
+    }
+
+    private void autoUnzip(long id) {
+        SharedPreferences p = prefs();
+        String key = "unzipped_" + id;
+        if (p.getBoolean(key, false)) return;
+        DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null) return;
+        String title = "";
+        int status = -1;
+        try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            if (c != null && c.moveToFirst()) {
+                int ti = c.getColumnIndex(DownloadManager.COLUMN_TITLE);
+                if (ti >= 0) title = c.getString(ti);
+                int si = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                if (si >= 0) status = c.getInt(si);
+            }
+        } catch (Exception ignored) {
+            return;
+        }
+        if (status != DownloadManager.STATUS_SUCCESSFUL) return;
+        if (title == null || !title.toLowerCase().endsWith(".zip")) return;
+        if (bridge == null) return;
+        String json = bridge.unzipDownload(id);
+        p.edit().putBoolean(key, true).apply();
+        try {
+            JSONObject o = new JSONObject(json);
+            final String msg;
+            if (o.optBoolean("ok")) {
+                int images = o.optInt("images", 0);
+                msg = "已自动解压到「" + o.optString("dir") + "」"
+                        + (images > 0 ? "，" + images + " 张图片已进相册" : "");
+            } else {
+                msg = "自动解压失败：" + o.optString("error");
+            }
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+        } catch (Exception ignored) {
+            // 解析失败就不打扰用户，文件已经解出来了
+        }
+    }
+
 
     /**
      * 网页能调的桥。现在只有一个开关：传输期间把屏幕钉住。
@@ -250,6 +322,7 @@ public class MainActivity extends AppCompatActivity {
             }
             String base = safeBaseName(title);
             int count = 0;
+            int images = 0;
             try (InputStream raw = getContentResolver().openInputStream(uri)) {
                 if (raw == null) return unzipFail(out, "no_stream");
                 ZipInputStream zin = new ZipInputStream(new BufferedInputStream(raw));
@@ -261,8 +334,9 @@ public class MainActivity extends AppCompatActivity {
                         zin.closeEntry();
                         continue;
                     }
+                    boolean isImage = isImageName(rel);
                     rel = base + "/" + rel;
-                    OutputStream os = openDownloadsFile(rel);
+                    OutputStream os = isImage ? openGalleryFile(rel, base) : openDownloadsFile(rel);
                     if (os == null) {
                         zin.closeEntry();
                         continue;
@@ -271,7 +345,8 @@ public class MainActivity extends AppCompatActivity {
                         int n;
                         while ((n = zin.read(buf)) > 0) target.write(buf, 0, n);
                     }
-                    count++;
+                    if (isImage) images++;
+                    else count++;
                     zin.closeEntry();
                 }
                 zin.close();
@@ -282,6 +357,8 @@ public class MainActivity extends AppCompatActivity {
                 out.put("ok", true);
                 out.put("dir", "下载/解压/" + base);
                 out.put("count", count);
+                out.put("images", images);
+                out.put("album", "相册/DropSluice/" + base);
             } catch (Exception ignored) {
                 // JSONObject 不会因为这些键失败，兜底而已
             }
@@ -371,6 +448,75 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        /** 解压出来的图片走这儿：进系统相册（Pictures/DropSluice/&lt;包名&gt;），相册里能直接看到。 */
+        private OutputStream openGalleryFile(String relPath, String base) {
+            try {
+                int slash = relPath.lastIndexOf('/');
+                String name = slash >= 0 ? relPath.substring(slash + 1) : relPath;
+                String mime = mimeOf(name);
+                if (!mime.startsWith("image/")) mime = "image/jpeg";
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                            Environment.DIRECTORY_PICTURES + "/DropSluice/" + base);
+                    v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri item = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (item == null) return null;
+                    OutputStream raw = getContentResolver().openOutputStream(item);
+                    if (raw == null) return null;
+                    return new OutputStream() {
+                        @Override
+                        public void write(int b) throws java.io.IOException {
+                            raw.write(b);
+                        }
+
+                        @Override
+                        public void write(byte[] b, int off, int len) throws java.io.IOException {
+                            raw.write(b, off, len);
+                        }
+
+                        @Override
+                        public void close() throws java.io.IOException {
+                            raw.close();
+                            ContentValues done = new ContentValues();
+                            done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                            getContentResolver().update(item, done, null, null);
+                        }
+                    };
+                }
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                        "DropSluice/" + base);
+                File f = new File(dir, name);
+                File parent = f.getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs()) return null;
+                return new FileOutputStream(f);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        /** 判断条目是不是图片：是的话解压时改投相册，而不是「下载/解压」。 */
+        private boolean isImageName(String name) {
+            int dot = name.lastIndexOf('.');
+            if (dot < 0) return false;
+            switch (name.substring(dot + 1).toLowerCase()) {
+                case "jpg":
+                case "jpeg":
+                case "png":
+                case "gif":
+                case "webp":
+                case "bmp":
+                case "heic":
+                case "heif":
+                case "avif":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private String mimeOf(String name) {
             int dot = name.lastIndexOf('.');
             String ext = dot >= 0 ? name.substring(dot + 1).toLowerCase() : "";
@@ -400,7 +546,8 @@ public class MainActivity extends AppCompatActivity {
         s.setUserAgentString(s.getUserAgentString() + " " + BuildConfig.UA_TAG);
 
         // 传输时由网页把屏幕钉住（见 public/app.js 的 setAwake）：锁屏会断网，大文件就白传了
-        web.addJavascriptInterface(new NativeBridge(), "DropSluiceNative");
+        bridge = new NativeBridge();
+        web.addJavascriptInterface(bridge, "DropSluiceNative");
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -843,6 +990,14 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (downloadWatcher != null) {
+            try {
+                unregisterReceiver(downloadWatcher);
+            } catch (Exception ignored) {
+                // 没注册成功时注销会抛，忽略
+            }
+            downloadWatcher = null;
+        }
         if (web != null) {
             web.destroy();
         }
