@@ -306,6 +306,17 @@ node scripts/release.mjs --clean                 # 先清 dist/ 再全量
 
 版本号只有一处：`scripts/version.mjs` 里的 `VERSION`。它同时喂给 exe 的资源版本、安装包文件名、APK 文件名和 SHA256SUMS；改版本只改这一个文件（安卓侧的 `versionName` 会被核对，不一致会警告）。
 
+**版本号怎么涨**（2026-11 起按语义化走，不再每版一加）：
+
+```powershell
+node build/bump-version.cjs feature   # 加了新功能：1.0.20 → 1.1.0（修订归零）
+node build/bump-version.cjs fix       # 只修问题：1.1.0 → 1.1.1
+node build/bump-version.cjs major     # 不兼容的大改：1.1.x → 2.0.0
+node build/bump-version.cjs           # 不带参数：看当前版本和 versionCode
+```
+
+它同时写 `scripts/version.mjs` 和 `android/app/build.gradle`，并把 `versionCode` 换成 `主*10000 + 次*100 + 修订`（1.1.0 → 10100），保证安卓每次都是更大的数、能覆盖安装；如果算出来的 `versionCode` 没变大，脚本直接报错退出。
+
 想手动分步做也行：
 
 ```powershell
