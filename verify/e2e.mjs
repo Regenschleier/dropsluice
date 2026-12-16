@@ -726,6 +726,54 @@ await check('面板发文件 → 手机能在收件箱看到、能删', async ()
   return `${hit.size} B，删得掉`;
 });
 
+// ---------- 12. 设备名：新设备默认用设备名，改过的名字下次还在 ----------
+console.log('12) 设备名（默认=设备名，改过的名字不丢）');
+async function pairWith(payload) {
+  const open = await fetch(`${BASE}/api/admin/pair`, { method: 'POST' });
+  const pj = await open.json();
+  const code = pj.pairing?.code || pj.code;
+  const r = await fetch(`${BASE}/api/pair`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code, ...payload }),
+  });
+  const cookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  return { status: r.status, cookie };
+}
+async function meName(cookie) {
+  const r = await fetch(`${BASE}/api/me`, { headers: { cookie } });
+  const j = await r.json();
+  return j.device?.name;
+}
+await check('新设备默认用设备名', async () => {
+  const a = await pairWith({ name: 'Pixel 7', defaultName: 'Pixel 7' });
+  assert(a.status === 200, `配对 ${a.status}`);
+  const n = await meName(a.cookie);
+  assert(n === 'Pixel 7', `默认名不对：${n}`);
+  return n;
+});
+await check('改过名的设备重新配对还是改后的名字', async () => {
+  const key = 'device-key-test-1';
+  const a = await pairWith({ name: '小明的手机', defaultName: 'Pixel 7', deviceKey: key });
+  assert(a.status === 200, `配对 ${a.status}`);
+  assert((await meName(a.cookie)) === '小明的手机', '第一次改名没生效');
+  const b = await pairWith({ name: 'Pixel 7', defaultName: 'Pixel 7', deviceKey: key });
+  assert(b.status === 200, `重新配对 ${b.status}`);
+  const n = await meName(b.cookie);
+  assert(n === '小明的手机', `重新配对把名字冲掉了：${n}`);
+  return n;
+});
+await check('没改过名的设备重新配对仍用设备名', async () => {
+  const key = 'device-key-test-2';
+  const a = await pairWith({ name: 'HONOR X50', defaultName: 'HONOR X50', deviceKey: key });
+  assert(a.status === 200, `配对 ${a.status}`);
+  const b = await pairWith({ name: 'HONOR X50', defaultName: 'HONOR X50', deviceKey: key });
+  assert(b.status === 200, `重新配对 ${b.status}`);
+  const n = await meName(b.cookie);
+  assert(n === 'HONOR X50', `设备名不对：${n}`);
+  return n;
+});
+
 // ---------- 汇总 ----------
 await rm(tmp, { recursive: true, force: true });
 await globalThis.__cleanup?.();

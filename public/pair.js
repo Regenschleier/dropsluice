@@ -21,6 +21,34 @@
     return '浏览器';
   }
 
+  /** App 提供的原生桥（浏览器里没有，全部 try 兜底）。 */
+  function bridge(name, ...args) {
+    try {
+      const b = window.DropSluiceNative;
+      if (b && typeof b[name] === 'function') return b[name](...args);
+    } catch { /* 浏览器或老版本 App，忽略 */ }
+    return '';
+  }
+
+  /** 新设备的默认名：App 里取手机型号；浏览器退回 UA 里的设备名。 */
+  function defaultDeviceName() {
+    const model = bridge('deviceModel');
+    return (model && String(model).trim()) || guessName();
+  }
+
+  /** 这台手机上次改过的名字（App 里存一份，浏览器退回 localStorage）。 */
+  function savedDeviceName() {
+    try {
+      const fromApp = bridge('savedDeviceName');
+      if (fromApp && String(fromApp).trim()) return String(fromApp).trim().slice(0, 32);
+    } catch { /* ignore */ }
+    try {
+      const fromStorage = localStorage.getItem('ds.deviceName');
+      if (fromStorage && fromStorage.trim()) return fromStorage.trim().slice(0, 32);
+    } catch { /* ignore */ }
+    return '';
+  }
+
   function setMsg(text, ok) {
     msg.textContent = text;
     msg.className = `msg ${ok ? 'ok' : 'err'}`;
@@ -32,6 +60,9 @@
       setMsg('请输入 6 位数字配对码', false);
       return;
     }
+    const def = defaultDeviceName();
+    const typed = nameInput.value.trim();
+    const name = (typed || def).slice(0, 32);
     $('go').disabled = true;
     setMsg('正在连接…', true);
     try {
@@ -39,7 +70,12 @@
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code, name: nameInput.value.trim() || guessName() }),
+        body: JSON.stringify({
+          code,
+          name,
+          defaultName: def,
+          deviceKey: (typeof bridge === 'function' ? String(bridge('deviceKey') || '') : '') || undefined,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -47,6 +83,16 @@
         $('go').disabled = false;
         return;
       }
+      // 记住用户改过的名字（= 和默认设备名不一样才记）；没改过就清掉，让下次还用设备名
+      try {
+        if (typed && typed !== def) {
+          bridge('saveDeviceName', typed);
+          localStorage.setItem('ds.deviceName', typed);
+        } else {
+          bridge('saveDeviceName', '');
+          localStorage.removeItem('ds.deviceName');
+        }
+      } catch { /* ignore */ }
       setMsg('连接成功，正在进入…', true);
       location.href = '/';
     } catch (err) {
@@ -65,7 +111,9 @@
   });
 
   (async () => {
-    nameInput.value = guessName();
+    const def = defaultDeviceName();
+    nameInput.value = savedDeviceName() || def;
+    nameInput.placeholder = `例如 ${def}`;
     const fromUrl = new URLSearchParams(location.search).get('c');
     if (fromUrl) {
       codeInput.value = fromUrl.replace(/\D/g, '').slice(0, 6);

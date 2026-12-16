@@ -24,6 +24,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
@@ -76,6 +77,10 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_FILE = 1002;
     private static final String PREFS = "phone_drop";
     private static final String KEY_ORIGIN = "origin";
+    /** 这台手机对外的名字（用户改过名就存这儿，下次配对/登录沿用）。 */
+    private static final String KEY_DEVICE_NAME = "device_name";
+    /** 稳定设备标识：同一台手机重新配对时用它认出老记录，不重复建、也不丢名字。 */
+    private static final String KEY_DEVICE_KEY = "device_key";
 
     private WebView web;
     private View emptyState;
@@ -212,6 +217,43 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (web != null) web.setKeepScreenOn(on);
             });
+        }
+
+        /** 手机型号（新设备默认名用这个，例如 HONOR X50 / Pixel 7）。 */
+        @JavascriptInterface
+        public String deviceModel() {
+            String model = Build.MODEL == null ? "" : Build.MODEL.trim();
+            String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+            String out = model;
+            if (model.isEmpty()) out = "Android 手机";
+            else if (!maker.isEmpty() && !model.toLowerCase().startsWith(maker.toLowerCase())) out = maker + " " + model;
+            return out.length() > 32 ? out.substring(0, 32) : out;
+        }
+
+        /** 用户改过的名字；空 = 还没改过，页面就用设备名。 */
+        @JavascriptInterface
+        public String savedDeviceName() {
+            return prefs().getString(KEY_DEVICE_NAME, "");
+        }
+
+        /** 记住用户改的名字（下次配对/登录还用这个，不回到初始名）。 */
+        @JavascriptInterface
+        public void saveDeviceName(String name) {
+            String n = name == null ? "" : name.trim();
+            if (n.length() > 32) n = n.substring(0, 32);
+            prefs().edit().putString(KEY_DEVICE_NAME, n).apply();
+        }
+
+        /** 同一台手机的稳定标识：重新配对时服务端靠它认出老记录。 */
+        @JavascriptInterface
+        public String deviceKey() {
+            String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+            if (id == null || id.isEmpty()) id = prefs().getString(KEY_DEVICE_KEY, "");
+            if (id.isEmpty()) {
+                id = java.util.UUID.randomUUID().toString();
+                prefs().edit().putString(KEY_DEVICE_KEY, id).apply();
+            }
+            return id;
         }
 
         /** 手机「下载」目录里最近下完的文件（下载页用），JSON 数组字符串。 */
