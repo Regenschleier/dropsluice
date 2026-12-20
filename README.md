@@ -6,17 +6,17 @@
 
 电脑端有三种跑法——装成 DeepSeek Harness 的插件（输入框上方会出现「传到手机」）、命令行跑 `node server.mjs`、或者双击一个 exe。三种是同一份代码，只用 Node 内置模块，不用装任何第三方依赖。
 
-## 下载（v1.1.1）
+## 下载（v1.2.0）
 
 **手机装这个**（仓库里的 apk 原文件，后缀就是 `.apk`，不会被当成 zip）：
 
-- [从 Gitee 下载](https://gitee.com/rain-veil/drop-sluice/raw/master/download/DropSluice-1.1.1.apk)（国内直连）
-- [从 GitHub 下载](https://github.com/Regenschleier/dropsluice/raw/master/download/DropSluice-1.1.1.apk)
+- [从 Gitee 下载](https://gitee.com/rain-veil/drop-sluice/raw/master/download/DropSluice-1.2.0.apk)（国内直连）
+- [从 GitHub 下载](https://github.com/Regenschleier/dropsluice/raw/master/download/DropSluice-1.2.0.apk)
 
 **电脑端二选一**：
 
-- 安装向导：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.1.1/DropSluice-Setup-1.1.1.exe) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-Setup-1.1.1.exe)
-- 解压就能用：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.1.1/DropSluice-1.1.1-portable.zip) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-1.1.1-portable.zip)
+- 安装向导：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.2.0/DropSluice-Setup-1.2.0.exe) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-Setup-1.2.0.exe)
+- 解压就能用：[Gitee](https://gitee.com/rain-veil/drop-sluice/releases/download/v1.2.0/DropSluice-1.2.0-portable.zip) · [GitHub](https://github.com/Regenschleier/dropsluice/releases/latest/download/DropSluice-1.2.0-portable.zip)
 
 > Gitee 的 Release 附件会把 apk 标成 `application/zip`（它按文件头猜类型），手机接下来会被当成压缩包，所以 apk 单独放在仓库里走上面的直链。
 > 如果已经误下了那个 zip：它就是完整的 apk，把后缀改回 `.apk` 一样能装。
@@ -24,9 +24,9 @@
 校验值（两个仓库是同一份文件）：
 
 ```
-C8ED1367E2C36A4942B7D10E5DFBB3F7739BACA0C51EDA1A7FA36637533E0723  DropSluice-1.1.1.apk
-3F763907D6D5E6614FC4A773E5C7892D0839D6C81762CEEE052D5FAF4B27026F  DropSluice-Setup-1.1.1.exe
-B0A2E83FC39B8CFD684BBFE3FC6EF2A8A079F373C88B45CCF3646BB9B5B28FF4  DropSluice-1.1.1-portable.zip
+184F77E07B21A5456DF4C8B847C1E48679F36B87B128CA2DFDBA10A5ECDECC0A  DropSluice-1.2.0.apk
+BDEBC2CD3027D456653154DBAC885CFD9403511377B652B898CE58121062FE1C  DropSluice-Setup-1.2.0.exe
+D6A3D032EB6374FE22786F568DA3F98C30BEB0AA53A19FD8B18A6B729AD927DF  DropSluice-1.2.0-portable.zip
 ```
 
 ---
@@ -35,7 +35,7 @@ B0A2E83FC39B8CFD684BBFE3FC6EF2A8A079F373C88B45CCF3646BB9B5B28FF4  DropSluice-1.1
 
 **整块磁盘都能翻。** C:、D:、桌面、下载、文档、图片、视频，点进去就是文件夹。
 
-**原样下载。** 走原始字节流，不转码不压缩，下载完的 SHA256 和电脑上那个文件一致。文件夹可以打成一个 zip 下载，zip 是 store 模式（只打包不压缩），解开还是原文件。
+**原样下载。** 走原始字节流，不转码不压缩，下载完的 SHA256 和电脑上那个文件一致。整个文件夹可以打成一个 zip 下载（带准确的 Content-Length，大文件夹也能下），zip 是 store 模式（只打包不压缩），解开还是原文件。
 
 **手机往电脑传。** 底栏「传文件上来」把手机里的东西传回当前目录。8 MiB 以上的文件自动分块，断网、切后台、重启服务之后重新选同一个文件，会从断点接着传。
 
@@ -49,7 +49,7 @@ B0A2E83FC39B8CFD684BBFE3FC6EF2A8A079F373C88B45CCF3646BB9B5B28FF4  DropSluice-1.1
 
 **勾几个一起下。** 长按任意一行进多选，选完点「下载所选」，打成一个 zip 一次下。
 
-**下载页。** 右上角 ⬇：正在传的、手机里已下载的、这台电脑的传输记录，都在这一页。
+**下载页。** 右上角 ⬇：正在传的、手机里已下载的、这台电脑的传输记录，都在这一页。手机里已下载的那一栏能搜索、只看 zip、批量删除，点「清空 zip」一次把下载目录里的压缩包删干净；每行标着大小、时间和位置（手机 › 下载）。
 
 **返回不跳回顶上。** 在一堆文件里点开某个文件、再返回，列表还停在你刚才那一屏。
 
@@ -241,7 +241,7 @@ iPhone · iOS 18.1 · Safari · 配对 2 小时前 · 最近 刚刚
 ## 4. 安全说明（请读完再决定要不要开）
 
 - **配对必须发生在电脑本机**：二维码接口 `/qr.svg`、配对窗口 `/api/pairing` 只对回环地址（`127.0.0.1`/`localhost`）开放，局域网里的其他机器访问会拿到 403/404。所以别人即使连上你的 Wi-Fi，也开不出自己的配对码。
-- **6 位配对码 + 一次性窗口**：窗口默认开 10 分钟，配对成功立刻作废并关闭。错码有速率限制（每 IP 5 分钟内错 5 次就 429），防暴力猜。
+- **6 位配对码 + 一次性窗口**：窗口默认开 10 分钟，配对成功立刻作废并关闭；到期（10 分钟）自动关闭，不再自动续，要再配对请在电脑上点「换一个配对码」。错码有速率限制（每 IP 5 分钟内错 5 次就 429），防暴力猜。
 - **令牌只存哈希**：手机上拿到的是一串随机令牌，电脑这边 `.data/state.json` 只存它的 SHA256。文件泄漏了也不能拿来冒充手机（除非连哈希一起被拖走——那就该"解除"全部设备了）。
 - **随时随地能踢人**：面板/工具里每台设备都有「解除」，立刻生效。
 - **没有加密传输**：局域网内是 http。同一 Wi-Fi 下懂行的人可以用 ARP 欺骗之类的手段看流量。家里/自己热点没问题，公共 Wi-Fi 别开。
@@ -256,7 +256,7 @@ iPhone · iOS 18.1 · Safari · 配对 2 小时前 · 最近 刚刚
 ## 5. 自测怎么跑（想确认「真的没压缩」）
 
 ```bash
-node verify/e2e.mjs          # 端到端 44 项：配对、列目录、下载 SHA256、Range 续传、zip、上传、分块续传、超限 413、传输进度、解除
+node verify/e2e.mjs          # 端到端 49 项：配对、列目录、下载 SHA256、Range 续传、zip、上传、分块续传、超限 413、传输进度、解除
 node verify/device-info.mjs  # 设备信息 30 项：UA 解析、内网判定、IP/网卡/Wi-Fi/型号、归属地
 node verify/terminal-qr.mjs  # 终端二维码 5 项（矩阵 → 半块字符 → 反推矩阵逐格一致）
 node verify/exe-e2e.mjs      # 打包版 exe 20 项（需要先构建，见 §6.1）
@@ -284,9 +284,9 @@ python verify/decode-panel-qr.py               # 把面板上的二维码 SVG �
 
 | 产物 | 大小 | 怎么用 | 适合谁 |
 | --- | --- | --- | --- |
-| `dist/DropSluice-1.1.1-portable.zip` | ~33 MB | 解压，双击 `一键开始.bat` | 想立刻用、不想装东西 |
+| `dist/DropSluice-1.2.0-portable.zip` | ~33 MB | 解压，双击 `一键开始.bat` | 想立刻用、不想装东西 |
 | `dist/DropSluice.exe` | ~90 MB | 直接双击（单文件，自带 Node） | 自己放个地方跑 |
-| `dist/DropSluice-Setup-1.1.1.exe` | ~24 MB | 安装向导 → 开始菜单 | 想「像正常软件那样装上」 |
+| `dist/DropSluice-Setup-1.2.0.exe` | ~24 MB | 安装向导 → 开始菜单 | 想「像正常软件那样装上」 |
 
 exe 是**单文件**：Node 官方 SEA（Single Executable Application）把 `outfile + node.exe` 缝在一起，`public/`、`desktop/` 里的 6 个文件作为 assets 内嵌，双击即用，目标机器**不需要装 Node**。
 
@@ -309,13 +309,13 @@ node scripts/release.mjs --clean                 # 先清 dist/ 再全量
 **版本号怎么涨**（2026-11 起按语义化走，不再每版一加）：
 
 ```powershell
-node scripts/bump-version.cjs feature   # 加了新功能：1.1.1 → 1.1.1（修订归零）
-node scripts/bump-version.cjs fix       # 只修问题：1.1.1 → 1.1.1
+node scripts/bump-version.cjs feature   # 加了新功能：1.2.0 → 1.3.0（修订归零）
+node scripts/bump-version.cjs fix       # 只修问题：1.2.0 → 1.2.1
 node scripts/bump-version.cjs major     # 不兼容的大改：1.1.x → 2.0.0
 node scripts/bump-version.cjs           # 不带参数：看当前版本和 versionCode
 ```
 
-它同时写 `scripts/version.mjs` 和 `android/app/build.gradle`，并把 `versionCode` 换成 `主*10000 + 次*100 + 修订`（1.1.1 → 10100），保证安卓每次都是更大的数、能覆盖安装；如果算出来的 `versionCode` 没变大，脚本直接报错退出。
+它同时写 `scripts/version.mjs` 和 `android/app/build.gradle`，并把 `versionCode` 换成 `主*10000 + 次*100 + 修订`（1.2.0 → 10100），保证安卓每次都是更大的数、能覆盖安装；如果算出来的 `versionCode` 没变大，脚本直接报错退出。
 
 想手动分步做也行：
 
@@ -335,7 +335,7 @@ winget install --id JRSoftware.InnoSetup --accept-source-agreements --accept-pac
 # ② 抓简体中文语言包到 build\tools\ChineseSimplified.isl（Inno 自带 Languages\ 里没有中文）
 node scripts/fetch-inno-chinese.mjs
 
-# ③ 编译：产物是 dist\DropSluice-Setup-1.1.1.exe
+# ③ 编译：产物是 dist\DropSluice-Setup-1.2.0.exe
 "C:\Users\<你>\AppData\Local\Programs\Inno Setup 6\ISCC.exe" installer\dropsluice.iss
 ```
 
@@ -406,8 +406,8 @@ keytool -genkeypair -keystore build/dropsluice-release.jks -alias dropsluice `
 **已验证（都有脚本或命令可复跑）：**
 
 - 二维码编码器：16 段测试串 × 8 种掩码 = **128 个矩阵与 python-qrcode 逐格完全一致**；zxing 能把每种掩码都解码回原文；终端半块字符版 5 项回归全过。
-- 服务端 e2e **44 项**：未配对 302/401、6 位码配对（中文设备名）、配对码一次性作废、Bearer 头、列盘符与常用目录、相对路径被拒、4.5 MB 文件下载 **SHA256 与源文件一致**、`Content-Length`/`Accept-Ranges`/`no-store`/无 `Content-Encoding`/`filename*=UTF-8''`、HEAD 长度一致、**Range 4 段拼接逐字节等于原文件**、**zip（子目录+中文名+空文件+二进制）用 Expand-Archive 解开逐字节一致**、上传字节一致且重名自动改名不覆盖、**超限上传 413 且不留半截文件**、**手机浏览器被 403 引导页挡住 / App 的 UA 放行 / `HEAD /apk` 给出安装包**、解除后旧令牌 401、**Tailscale 的 `100.64/10` 判定 9 个边界值 + 状态里有 `tailnet` 段**、**传输登记表能算速率并标记完成 / 下载进行中 `/api/transfers` 有 `download` 条目**、**分块上传：断在中间能续上并拼回原文件 / 没传完 done 被 409 挡下 / 声明超上限 413**。
-- 设备信息 **30 项**：UA→「iPhone · iOS 18.1 · Safari」、公网/内网判定（`172.16` 内网但 `172.32` 公网）、IP/网卡/Wi-Fi 名落库、`1.1.1.1` 真查到「澳大利亞 · Queensland · South Brisbane · Cloudflare」且第二次走缓存。
+- 服务端 e2e **49 项**：未配对 302/401、6 位码配对（中文设备名）、配对码一次性作废、Bearer 头、列盘符与常用目录、相对路径被拒、4.5 MB 文件下载 **SHA256 与源文件一致**、`Content-Length`/`Accept-Ranges`/`no-store`/无 `Content-Encoding`/`filename*=UTF-8''`、HEAD 长度一致、**Range 4 段拼接逐字节等于原文件**、**zip（子目录+中文名+空文件+二进制）用 Expand-Archive 解开逐字节一致**、上传字节一致且重名自动改名不覆盖、**超限上传 413 且不留半截文件**、**手机浏览器被 403 引导页挡住 / App 的 UA 放行 / `HEAD /apk` 给出安装包**、解除后旧令牌 401、**Tailscale 的 `100.64/10` 判定 9 个边界值 + 状态里有 `tailnet` 段**、**传输登记表能算速率并标记完成 / 下载进行中 `/api/transfers` 有 `download` 条目**、**分块上传：断在中间能续上并拼回原文件 / 没传完 done 被 409 挡下 / 声明超上限 413**。
+- 设备信息 **30 项**：UA→「iPhone · iOS 18.1 · Safari」、公网/内网判定（`172.16` 内网但 `172.32` 公网）、IP/网卡/Wi-Fi 名落库、`1.2.0.1` 真查到「澳大利亞 · Queensland · South Brisbane · Cloudflare」且第二次走缓存。
 - 打包版 exe **20 项**：面板 200、二维码 SVG、配对、下载 SHA256、**伪造 Host → 403 / 本机 Host → 200**（只允许本机）、解除后 401。
 - 安全自检 **12 项**（`verify/security.mjs --dist`）：受控文件里没有本机绝对路径/用户名/真实内网 IP/token/私钥/明文口令；受控清单里没有 `dist/`、`.data/`、`*.jks`、`*.apk/.exe/.zip`、token 缓存；HttpOnly/SameSite/上传上限/413/配对限速/JSON 上限/`no-store, no-transform`/本机 Host 校验都在；**成品 exe 与 apk 的二进制里没有 `C:\Users\<你>`、`10.17.`、`github_pat_`**。
 - 绿色包：解压后对解压出来的 exe 跑同一套 20 项，全过；`cmd /c start` 双击模拟 5 秒后进程仍存活。
@@ -416,12 +416,12 @@ keytool -genkeypair -keystore build/dropsluice-release.jks -alias dropsluice `
 
 **未验证（不做任何保证）：**
 
-- **安装包（`DropSluice-Setup-1.1.1.exe`）的安装过程没能在本机跑通**：编译成功、Inno 的编译期校验也过，但在这台机器上，安装进程往 `C:\Program Files`、`%LOCALAPPDATA%\Programs`、`HKCU\...\Uninstall` 写东西时一律 `错误 5: 拒绝访问`——连一个只有三行的最小 Inno 脚本也一样失败。这是**本机环境**的限制（DSH 起的进程都是提权进程，Inno 为此会切到一个受限令牌），不是脚本写错。所以「双击 → 装进 Program Files → 开始菜单 → 卸载」这条链路**请你亲手试一次**；如果它报错，直接用绿色包，功能完全一样，只是不写注册表、不建开始菜单。
+- **安装包（`DropSluice-Setup-1.2.0.exe`）的安装过程没能在本机跑通**：编译成功、Inno 的编译期校验也过，但在这台机器上，安装进程往 `C:\Program Files`、`%LOCALAPPDATA%\Programs`、`HKCU\...\Uninstall` 写东西时一律 `错误 5: 拒绝访问`——连一个只有三行的最小 Inno 脚本也一样失败。这是**本机环境**的限制（DSH 起的进程都是提权进程，Inno 为此会切到一个受限令牌），不是脚本写错。所以「双击 → 装进 Program Files → 开始菜单 → 卸载」这条链路**请你亲手试一次**；如果它报错，直接用绿色包，功能完全一样，只是不写注册表、不建开始菜单。
 - **APK 已经装到真机上并打开过**（截图里是 1.0.9 之后那套「打不开这台电脑 / net::ERR_CONNECTION_ABORTED」错误页，附目标地址与两个按钮），但**相机扫码、下载保存路径、返回手势**这三项还没逐条确认；CameraX 在这个机型上的预览表现也未单独验证。
 - **真机扫码（App）**：写这份文档的机器上没有可用的手机取件环境，所有"手机端"结论来自 HTTP 层自测（同一套 API、同一套 cookie 逻辑），没有经过真手机。手机浏览器被网关挡掉这件事有自测覆盖（403 引导页 / App 的 UA 放行 / `/apk` 可下载）。
 - **Tailscale 跨网这条线没在真手机上走过**：电脑这一端已经登录并拿到 `100.x` 地址、面板/终端/二维码都验证过，自测只覆盖「`100.64/10` 判定」和「状态里有 tailnet 段」；手机装 Tailscale 后扫远程码、真的传完一个文件，还要你亲手试。
 - **面板在真 DSH 窗口里的渲染**：DSH 网页有启动令牌，非本人浏览器打不开，所以面板长相是用 `verify/panel-harness/`（真实 `client.js` + 真 react + 假数据）截图核对的，**没有在真 DSH 页面里点开过**。打包版自己的面板（`/desktop`）是同一个 HTML，截图用的是 `verify/phone-harness/` 的假数据（见 §0 的说明）。
-- **公网 IP 归属地的线上表现**：离线脚本里查过 `1.1.1.1`，面板截图里那台"公网设备"是假数据（`203.0.113.42` 是文档专用地址），没有真的从外网连进来过。
+- **公网 IP 归属地的线上表现**：离线脚本里查过 `1.2.0.1`，面板截图里那台"公网设备"是假数据（`203.0.113.42` 是文档专用地址），没有真的从外网连进来过。
 - **双击闪退的根因只在一台机器上复现过**：`%LOCALAPPDATA%\DropSluice` 被拒、端口被占这两种情况都实测到并修好了；如果还有别的原因（比如杀毒软件拦 SEA exe）仍可能闪退——所以加了"任何退出路径都等一次回车"，让错误有机会留在屏幕上。
 
 ---

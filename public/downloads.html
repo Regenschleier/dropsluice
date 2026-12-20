@@ -24,7 +24,20 @@
 
   <section class="card">
     <h2>手机里已下载的文件</h2>
-    <p class="hint">App 把文件存进系统的「下载」目录，点条目就能用别的应用打开。</p>
+    <p class="hint">App 把文件存进系统的「下载」目录。点条目用别的应用打开；压缩包可解压到「下载/解压/包名」，里面的图片进相册「DropSluice」。</p>
+    <div id="localTools" class="hidden">
+      <div id="localSummary" class="hint"></div>
+      <input id="localSearch" type="search" placeholder="按文件名找已下载的文件…" autocomplete="off">
+      <div class="zipbar">
+        <button id="onlyZip" class="mini">只看压缩包</button>
+        <button id="cleanZips" class="mini danger">清理已下载的 zip</button>
+      </div>
+      <div id="cancelSelect" class="zipbar hidden">
+        <span id="selInfo" class="hint"></span>
+        <button id="delSel" class="mini danger">删除所选</button>
+        <button id="cancelSel" class="mini">取消多选</button>
+      </div>
+    </div>
     <ul id="local" class="list compact"></ul>
     <div id="localEmpty" class="empty small">还没下过文件</div>
     <button id="openFolder" class="ghost wide">打开系统的下载列表</button>

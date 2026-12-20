@@ -256,7 +256,7 @@ public class MainActivity extends AppCompatActivity {
             return id;
         }
 
-        /** 手机「下载」目录里最近下完的文件（下载页用），JSON 数组字符串。 */
+        /** 手机「下载」目录里最近下完的文件（下载页用），JSON 数组字符串，按时间从新到旧。 */
         @JavascriptInterface
         public String listDownloads() {
             JSONArray out = new JSONArray();
@@ -271,20 +271,52 @@ public class MainActivity extends AppCompatActivity {
                 int nameCol = c.getColumnIndex(DownloadManager.COLUMN_TITLE);
                 int sizeCol = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
                 int doneCol = c.getColumnIndex(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP);
-                while (c.moveToNext() && out.length() < 100) {
+                java.util.List<JSONObject> rows = new java.util.ArrayList<>();
+                while (c.moveToNext() && rows.size() < 200) {
                     JSONObject o = new JSONObject();
                     o.put("id", c.getLong(idCol));
                     o.put("name", c.getString(nameCol));
                     o.put("size", c.getLong(sizeCol));
                     o.put("at", c.getLong(doneCol));
-                    out.put(o);
+                    rows.add(o);
                 }
+                rows.sort((a, b) -> Long.compare(b.optLong("at"), a.optLong("at")));
+                for (JSONObject o : rows) out.put(o);
             } catch (Exception ignored) {
                 // 拿不到就返回已经凑出来的那部分，页面上显示「没有下载记录」也不影响别的功能
             } finally {
                 if (c != null) c.close();
             }
             return out.toString();
+        }
+
+        /** 删掉一条已下载的文件（连同手机里那份文件一起删），DownloadManager 自己会清。 */
+        @JavascriptInterface
+        public boolean deleteDownload(final long id) {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) return false;
+            try {
+                return dm.remove(id) > 0;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** 批量删：ids 用逗号分隔（网页清理全部 zip 时一次调）。返回实际删掉的数量。 */
+        @JavascriptInterface
+        public int deleteDownloads(final String ids) {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null || ids == null || ids.isEmpty()) return 0;
+            int n = 0;
+            for (String part : ids.split(",")) {
+                try {
+                    long id = Long.parseLong(part.trim());
+                    if (dm.remove(id) > 0) n++;
+                } catch (Exception ignored) {
+                    // 单个 id 坏了不影响其它
+                }
+            }
+            return n;
         }
 
         /** 用系统能打开这个类型的应用打开某个已下载的文件。 */

@@ -302,6 +302,8 @@ await check('GET /api/zip 返回合法 zip 且内容一致', async () => {
   assert(r.status === 200, `期望 200，实际 ${r.status}`);
   const buf = Buffer.from(await r.arrayBuffer());
   assert(buf[0] === 0x50 && buf[1] === 0x4b, '不是 zip');
+  const cl = r.headers.get('content-length');
+  assert(cl && Number(cl) === buf.length, `zip 应带精确 Content-Length（手机 DownloadManager 需要），实际 ${cl} vs ${buf.length}`);
   const zipPath = path.join(tmp, 'out.zip');
   await writeFile(zipPath, buf);
   const out = path.join(tmp, 'unzip');
@@ -327,6 +329,8 @@ await check('GET /api/download-many 把选中的几项打进一个 zip', async (
   assert(r.status === 200, `期望 200，实际 ${r.status}`);
   const buf = Buffer.from(await r.arrayBuffer());
   assert(buf[0] === 0x50 && buf[1] === 0x4b, '不是 zip');
+  const clMany = r.headers.get('content-length');
+  assert(clMany && Number(clMany) === buf.length, `多选 zip 应带精确 Content-Length，实际 ${clMany} vs ${buf.length}`);
   const zipPath = path.join(tmp, 'many.zip');
   await writeFile(zipPath, buf);
   const out = path.join(tmp, 'unzip-many');
@@ -339,6 +343,20 @@ await check('GET /api/download-many 把选中的几项打进一个 zip', async (
   const cd = r.headers.get('content-disposition') || '';
   assert(cd.includes('.zip'), `文件名不像 zip：${cd}`);
   return `${(buf.length / 1024).toFixed(1)} KB`;
+});
+
+await check('GET /api/download-many 只选一个文件时文件名也带 .zip', async () => {
+  const q = new URLSearchParams();
+  q.append('p', path.join(zipDir, 'a.txt'));
+  const r = await req(`/api/download-many?${q}`);
+  assert(r.status === 200, `期望 200，实际 ${r.status}`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  assert(buf[0] === 0x50 && buf[1] === 0x4b, '不是 zip');
+  const cd = r.headers.get('content-disposition') || '';
+  assert(cd.includes('a.txt.zip'), `单文件打包文件名应带 .zip：${cd}`);
+  const cl = r.headers.get('content-length');
+  assert(cl && Number(cl) === buf.length, `单文件 zip Content-Length 不一致：${cl} vs ${buf.length}`);
+  return `${buf.length} B`;
 });
 
 await check('GET /api/download-many 没有选中项时报 400', async () => {
@@ -772,6 +790,19 @@ await check('没改过名的设备重新配对仍用设备名', async () => {
   const n = await meName(b.cookie);
   assert(n === 'HONOR X50', `设备名不对：${n}`);
   return n;
+});
+
+await check('配对码到期后窗口自动关闭，不再自动续', async () => {
+  if (process.argv[2]) return '跳过（外部服务）';
+  const st = await import('../lib/state.mjs');
+  const p = st.openPairing(80);
+  assert(p.open === true, '窗口没打开');
+  await new Promise((r) => setTimeout(r, 150));
+  const cur = st.currentPairing();
+  assert(cur === null, '过期后还在自动续新码');
+  const s = st.load();
+  assert(s.pair.open === false && !s.pair.code, '过期后窗口没关、码还在');
+  return '窗口已关';
 });
 
 // ---------- 汇总 ----------
