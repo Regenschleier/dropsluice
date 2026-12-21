@@ -104,7 +104,7 @@ await check('POST /api/pairing/open 换新码', async () => {
   const r = await req('/api/pairing/open', { method: 'POST' });
   assert(r.status === 200, `期望 200，实际 ${r.status}`);
   const d = await r.json();
-  assert(/^\d{6}$/.test(d.code || ''), `配对码格式不对：${d.code}`);
+  assert(/^[23456789BCDFGHJKMNPQRTVWXY]{5}$/.test(d.code || ''), `配对码格式不对：${d.code}`);
   globalThis.__fresh = d.code;
   return `code=${d.code}`;
 });
@@ -127,7 +127,9 @@ await check('GET /api/pairing 本机可见配对码', async () => {
   assert(r.status === 200, `期望 200，实际 ${r.status}`);
   const d = await r.json();
   assert(d.open === true, '配对窗口没打开');
-  assert(/^\d{6}$/.test(d.code), `配对码格式不对：${d.code}`);
+  assert(/^[23456789BCDFGHJKMNPQRTVWXY]{5}$/.test(d.code), `配对码格式不对：${d.code}`);
+  assert(typeof d.stepMs === 'number' && d.stepMs === 30000, `stepMs 不对：${d.stepMs}`);
+  assert(typeof d.nextAt === 'number' && d.nextAt > Date.now(), `nextAt 不对：${d.nextAt}`);
   assert(d.url?.includes(`c=${d.code}`), '配对 URL 没带码');
   globalThis.__code = d.code;
   return `code=${d.code}`;
@@ -148,7 +150,7 @@ await check('错码被拒（403）', async () => {
   const r = await req('/api/pair', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code: '000000', name: '错误测试' }),
+    body: JSON.stringify({ code: '00000', name: '错误测试' }),
   });
   assert(r.status === 403, `期望 403，实际 ${r.status}`);
   return r.status;
@@ -803,6 +805,23 @@ await check('配对码到期后窗口自动关闭，不再自动续', async () =
   const s = st.load();
   assert(s.pair.open === false && !s.pair.code, '过期后窗口没关、码还在');
   return '窗口已关';
+});
+
+await check('Steam 令牌式配对码：上一步的码也认，两步之前的码不认', async () => {
+  if (process.argv[2]) return '跳过（外部服务）';
+  const st = await import('../lib/state.mjs');
+  const p = st.openPairing();
+  const step = st.pairingStep();
+  assert(/^[23456789BCDFGHJKMNPQRTVWXY]{5}$/.test(p.code), `码格式不对：${p.code}`);
+  const old = st.codeForStep(p.secret, step - 2);
+  const r0 = st.pairDevice(old, '旧码测试', {});
+  assert(r0.error === 'bad_code', `两步前的码应被拒：${JSON.stringify(r0)}`);
+  const prev = st.codeForStep(p.secret, step - 1);
+  const r1 = st.pairDevice(prev, '边界测试', {});
+  assert(r1.token && r1.deviceId, `上一步的码应被认：${JSON.stringify(r1)}`);
+  const s = st.load();
+  assert(s.pair.open === false, '配对成功后窗口应关闭');
+  return '上一步认、两步前拒';
 });
 
 // ---------- 汇总 ----------

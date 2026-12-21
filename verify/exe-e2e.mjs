@@ -114,7 +114,7 @@ async function main() {
   try {
     const state = await waitReady();
     ok('进程起来了，admin state 可读', state.running === true, `port=${state.port}`);
-    ok('终端里打印了配对链接', /\/pair\?c=\d{6}/.test(out));
+    ok('终端里打印了配对链接', /\/pair\?c=[0-9A-Z]{5}/.test(out));
 
     const sub = peSubsystem(EXE);
     ok('exe 是 GUI 子系统（双击不弹黑窗口）', sub === 2, `Subsystem=${sub}`);
@@ -144,12 +144,12 @@ async function main() {
     const pairRes = await fetch(`${BASE}/api/admin/pair`, { method: 'POST' });
     const pairJson = await pairRes.json();
     const code = pairJson.pairing?.code;
-    ok('POST /api/admin/pair 给出 6 位码', /^\d{6}$/.test(String(code)), String(code));
+    ok('POST /api/admin/pair 给出 5 位 Steam 式令牌码', /^[23456789BCDFGHJKMNPQRTVWXY]{5}$/.test(String(code)), String(code));
 
     const wrong = await fetch(`${BASE}/api/pair`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'user-agent': PHONE_UA },
-      body: JSON.stringify({ code: '000000' }),
+      body: JSON.stringify({ code: '00000' }),
     });
     ok('错码被拒', wrong.status === 403, String(wrong.status));
 

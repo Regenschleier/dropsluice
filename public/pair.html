@@ -10,7 +10,7 @@
 <body class="pair-page">
 <main class="pair">
   <h1>连接这台电脑</h1>
-  <p class="muted">第一次使用要配对：扫电脑上显示的二维码，或者手输 6 位配对码。</p>
+  <p class="muted">第一次使用要配对：扫电脑上显示的二维码，或者手输「配对令牌」上显示的 5 位码（像 Steam 手机令牌一样，每 30 秒换一次）。</p>
 
   <section id="qrBox" class="card hidden">
     <img id="qr" alt="配对二维码" width="240" height="240">
@@ -20,7 +20,7 @@
 
   <section class="card">
     <label for="code">配对码</label>
-    <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 位数字" autocomplete="one-time-code">
+    <input id="code" inputmode="text" maxlength="5" placeholder="5 位码（字母+数字）" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
     <label for="name">给这台设备起个名字</label>
     <input id="name" placeholder="例如 我的手机" maxlength="32">
     <button id="go">连接</button>

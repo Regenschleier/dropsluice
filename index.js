@@ -52,6 +52,8 @@ async function localSnapshot() {
       open: info.open,
       code: info.code,
       expiresAt: info.expiresAt,
+      stepMs: info.stepMs,
+      nextAt: info.nextAt,
       url: info.url,
       hasQr: Boolean(info.qrSvg),
     },
@@ -96,6 +98,8 @@ async function snapshot(port) {
         open: Boolean(probe.pairing.open),
         code: probe.pairing.code ?? null,
         expiresAt: probe.pairing.expiresAt ?? null,
+        stepMs: probe.pairing.stepMs ?? 30000,
+        nextAt: probe.pairing.nextAt ?? null,
         url: probe.pairing.url ?? null,
         hasQr: Boolean(probe.pairing.url),
       },
@@ -313,7 +317,7 @@ async function runAction(args) {
     return textResult(
       `DropSluice 已启动。\n` +
         `手机（同一 Wi-Fi）打开：${snap.url ?? '（没找到局域网地址）'}\n` +
-        `配对码 ${snap.pairing.code ?? '—'}（10 分钟内有效，用一次就作废）。\n` +
+        `配对码 ${snap.pairing.code ?? '—'}（5 位码像 Steam 手机令牌每 30 秒换一次，配对窗口 10 分钟内有效，配对一次就关窗）。\n` +
         `二维码在网页右下角「传到手机」里，也可以手机扫这个码。\n` +
         `手机连不上时，用管理员 PowerShell 放行端口：\n${snap.firewallCommand}`,
     );
@@ -338,7 +342,7 @@ async function runAction(args) {
     const pair = running.startPairing();
     if (!pair.url) throw new Error('没有可用的局域网 IPv4，先把电脑连上 Wi-Fi');
     return textResult(
-      `新配对码 ${pair.code}（10 分钟内有效，成功配对后立刻作废）。\n` +
+      `新配对码 ${pair.code}（5 位码每 30 秒换一次，配对窗口 10 分钟内有效，成功配对后立刻关窗）。\n` +
         `手机打开：${pair.url}\n` +
         `或者手机相机扫网页里的二维码（网页右下角「传到手机」）。`,
     );
@@ -382,7 +386,7 @@ async function runAction(args) {
     );
   }
   const pairLine = snap.pairing.open
-    ? `配对码 ${snap.pairing.code}，${new Date(snap.pairing.expiresAt).toLocaleTimeString('zh-CN')} 过期`
+    ? `配对码 ${snap.pairing.code}（像 Steam 手机令牌每 30 秒换一次），配对窗口 ${new Date(snap.pairing.expiresAt).toLocaleTimeString('zh-CN')} 关闭`
     : '配对窗口关着（配对成功就自动关）';
   return textResult(
     `DropSluice ${snap.adopted ? '（接管已在运行的实例）' : ''}运行中。\n` +
@@ -395,7 +399,7 @@ async function runAction(args) {
 const tool = {
   name: 'phone_drop',
   description:
-    'Start, inspect or stop DropSluice — the LAN server that lets the user browse this computer from a phone and download files byte-for-byte (no re-encoding, no compression). Pairing is a 6-digit code shown as a QR on the computer; the phone scans it once and keeps a device token. Use action=start when the user wants to send something to their phone, action=pair to hand out a fresh code, action=status to read the address, action=devices / revoke to manage phones.',
+    'Start, inspect or stop DropSluice — the LAN server that lets the user browse this computer from a phone and download files byte-for-byte (no re-encoding, no compression). Pairing is a 5-character Steam-Guard-style code that rotates every 30 seconds inside a 10-minute pairing window, shown as a QR on the computer; the phone scans it once and keeps a device token. Use action=start when the user wants to send something to their phone, action=pair to hand out a fresh code, action=status to read the address, action=devices / revoke to manage phones.',
   parameters: {
     type: 'object',
     properties: {

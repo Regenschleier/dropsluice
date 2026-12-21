@@ -30,7 +30,7 @@ if (flag('pair')) {
     const res = await fetch(`http://127.0.0.1:${port}/api/pairing/open`, { method: 'POST' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
-    console.log(`\n  新的配对码：${d.code}（10 分钟内有效，配一台就用掉）`);
+    console.log(`\n  新的配对码：${d.code}（5 位码每 30 秒换一次，像 Steam 令牌；配对窗口 10 分钟内有效，配一台就关窗）`);
     if (d.url) {
       console.log('  用手机扫下面这个码：\n');
       printTerminalQr(d.url);
@@ -61,7 +61,7 @@ console.log(`  本机地址：  http://127.0.0.1:${port}/`);
 console.log('');
 
 if (info.open && info.url) {
-  console.log(`  配对码：${info.code}（10 分钟内有效，配一台就用掉）`);
+  console.log(`  配对码：${info.code}（5 位码每 30 秒换一次，像 Steam 令牌；配对窗口 10 分钟内有效，配一台就关窗）`);
   console.log('  用手机扫下面这个码：');
   console.log('');
   printTerminalQr(info.url);
@@ -112,7 +112,7 @@ if (process.stdin.isTTY) {
     const cmd = String(chunk).trim().toLowerCase();
     if (cmd === 'p') {
       const p = server.startPairing();
-      console.log(`\n  新的配对码：${p.code}（10 分钟内有效）`);
+      console.log(`\n  新的配对码：${p.code}（5 位码每 30 秒换一次，像 Steam 令牌；配对窗口 10 分钟内有效）`);
       printTerminalQr(p.url);
       console.log('');
     } else if (cmd === 'q') {

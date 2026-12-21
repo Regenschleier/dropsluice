@@ -1,4 +1,4 @@
-/* 配对页：电脑本机显示二维码；手机扫进来则只需输 6 位码。 */
+/* 配对页：电脑本机显示二维码；手机扫进来则只需输 5 位码（像 Steam 手机令牌，每 30 秒换一次）。 */
 (() => {
   const $ = (id) => document.getElementById(id);
   const msg = $('msg');
@@ -55,9 +55,9 @@
   }
 
   async function submit() {
-    const code = codeInput.value.trim();
-    if (!/^\d{6}$/.test(code)) {
-      setMsg('请输入 6 位数字配对码', false);
+    const code = codeInput.value.trim().toUpperCase();
+    if (!/^[0-9A-Z]{5}$/.test(code)) {
+      setMsg('请输入 5 位配对码（字母和数字）', false);
       return;
     }
     const def = defaultDeviceName();
@@ -103,8 +103,8 @@
 
   $('go').onclick = submit;
   codeInput.addEventListener('input', () => {
-    codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
-    if (codeInput.value.length === 6) submit();
+    codeInput.value = codeInput.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5);
+    if (codeInput.value.length === 5) submit();
   });
   codeInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') submit();
@@ -116,11 +116,11 @@
     nameInput.placeholder = `例如 ${def}`;
     const fromUrl = new URLSearchParams(location.search).get('c');
     if (fromUrl) {
-      codeInput.value = fromUrl.replace(/\D/g, '').slice(0, 6);
+      codeInput.value = fromUrl.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5);
       submit();
       return;
     }
-    // 只有在电脑本机（127.0.0.1）打开时，服务端才允许取二维码
+    // 只有在电脑本机（127.0.0.1）打开时，服务端才允许取二维码；码每 30 秒换一次，这里每秒对一下
     try {
       const res = await fetch('/api/pairing', { credentials: 'same-origin' });
       if (!res.ok) return;
@@ -129,9 +129,31 @@
         setMsg('电脑那边的配对窗口没打开：请重新运行 DropSluice 或点"重新配对"。', false);
         return;
       }
-      qrImg.src = '/qr.svg';
-      codeText.textContent = (info.code || '').replace(/(\d{3})(\d{3})/, '$1 $2');
+      let shown = '';
       qrBox.classList.remove('hidden');
+      const show = (it) => {
+        const code = String(it.code || '').toUpperCase();
+        if (code === shown) return;
+        shown = code;
+        qrImg.src = `/qr.svg?t=${encodeURIComponent(code)}`;
+        codeText.textContent = code || '-----';
+      };
+      show(info);
+      const refresh = async () => {
+        try {
+          const r = await fetch('/api/pairing', { credentials: 'same-origin', cache: 'no-store' });
+          if (!r.ok) return;
+          const it = await r.json();
+          if (!it.open) {
+            qrBox.classList.add('hidden');
+            setMsg('配对窗口已关闭：请在电脑上重新点"换一个配对码"。', false);
+            clearInterval(timer);
+            return;
+          }
+          show(it);
+        } catch { /* ignore */ }
+      };
+      const timer = setInterval(refresh, 1000);
     } catch {
       /* 手机端会 403，正常 */
     }
