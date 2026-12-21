@@ -144,7 +144,7 @@ async function main() {
     const pairRes = await fetch(`${BASE}/api/admin/pair`, { method: 'POST' });
     const pairJson = await pairRes.json();
     const code = pairJson.pairing?.code;
-    ok('POST /api/admin/pair 给出 5 位 Steam 式令牌码', /^[23456789BCDFGHJKMNPQRTVWXY]{5}$/.test(String(code)), String(code));
+    ok('POST /api/admin/pair 给出 5 位动态配对码', /^[23456789BCDFGHJKMNPQRTVWXY]{5}$/.test(String(code)), String(code));
 
     const wrong = await fetch(`${BASE}/api/pair`, {
       method: 'POST',

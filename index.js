@@ -317,7 +317,7 @@ async function runAction(args) {
     return textResult(
       `DropSluice 已启动。\n` +
         `手机（同一 Wi-Fi）打开：${snap.url ?? '（没找到局域网地址）'}\n` +
-        `配对码 ${snap.pairing.code ?? '—'}（5 位码像 Steam 手机令牌每 30 秒换一次，配对窗口 10 分钟内有效，配对一次就关窗）。\n` +
+        `配对码 ${snap.pairing.code ?? '—'}（5 位码每 30 秒换一次，配对窗口 10 分钟内有效，配对一次就关窗）。\n` +
         `二维码在网页右下角「传到手机」里，也可以手机扫这个码。\n` +
         `手机连不上时，用管理员 PowerShell 放行端口：\n${snap.firewallCommand}`,
     );
@@ -386,7 +386,7 @@ async function runAction(args) {
     );
   }
   const pairLine = snap.pairing.open
-    ? `配对码 ${snap.pairing.code}（像 Steam 手机令牌每 30 秒换一次），配对窗口 ${new Date(snap.pairing.expiresAt).toLocaleTimeString('zh-CN')} 关闭`
+    ? `配对码 ${snap.pairing.code}（每 30 秒换一次），配对窗口 ${new Date(snap.pairing.expiresAt).toLocaleTimeString('zh-CN')} 关闭`
     : '配对窗口关着（配对成功就自动关）';
   return textResult(
     `DropSluice ${snap.adopted ? '（接管已在运行的实例）' : ''}运行中。\n` +
@@ -399,7 +399,7 @@ async function runAction(args) {
 const tool = {
   name: 'phone_drop',
   description:
-    'Start, inspect or stop DropSluice — the LAN server that lets the user browse this computer from a phone and download files byte-for-byte (no re-encoding, no compression). Pairing is a 5-character Steam-Guard-style code that rotates every 30 seconds inside a 10-minute pairing window, shown as a QR on the computer; the phone scans it once and keeps a device token. Use action=start when the user wants to send something to their phone, action=pair to hand out a fresh code, action=status to read the address, action=devices / revoke to manage phones.',
+    'Start, inspect or stop DropSluice — the LAN server that lets the user browse this computer from a phone and download files byte-for-byte (no re-encoding, no compression). Pairing is a 5-character alphanumeric code that rotates every 30 seconds inside a 10-minute pairing window, shown as a QR on the computer; the phone scans it once and keeps a device token. Use action=start when the user wants to send something to their phone, action=pair to hand out a fresh code, action=status to read the address, action=devices / revoke to manage phones.',
   parameters: {
     type: 'object',
     properties: {

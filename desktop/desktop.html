@@ -346,7 +346,7 @@ function render(state) {
     const now = Date.now();
     const left = p.expiresAt ? p.expiresAt - now : 0;
     const stepLeft = p.nextAt ? Math.max(0, Math.ceil((p.nextAt - now) / 1000)) : 0;
-    $('countdown').textContent = `配对码剩 ${String(stepLeft).padStart(2, '0')} 秒轮换（每 30 秒像 Steam 令牌一样换新码）· 窗口 ${new Date(p.expiresAt || now).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 关闭（${fmtLeft(left)}）`;
+    $('countdown').textContent = `配对码剩 ${String(stepLeft).padStart(2, '0')} 秒轮换（每 30 秒换新码）· 窗口 ${new Date(p.expiresAt || now).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 关闭（${fmtLeft(left)}）`;
   };
   tick();
   clearInterval(timer);

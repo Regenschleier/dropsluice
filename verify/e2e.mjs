@@ -807,7 +807,7 @@ await check('配对码到期后窗口自动关闭，不再自动续', async () =
   return '窗口已关';
 });
 
-await check('Steam 令牌式配对码：上一步的码也认，两步之前的码不认', async () => {
+await check('动态配对码：上一步的码也认，两步之前的码不认', async () => {
   if (process.argv[2]) return '跳过（外部服务）';
   const st = await import('../lib/state.mjs');
   const p = st.openPairing();

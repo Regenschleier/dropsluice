@@ -363,7 +363,7 @@ window.__ModuleLoader__.load({
                   '配对码 ',
                   h('span', { style: { letterSpacing: 2, fontWeight: 600 } }, (pairing.code ?? '-----').split('').join(' ')),
                 ),
-                h('div', null, pairing.nextAt ? `像 Steam 手机令牌一样每 30 秒换新码（还剩 ${Math.max(0, Math.ceil((pairing.nextAt - now) / 1000))} 秒）` : '每 30 秒换新码'),
+                h('div', null, pairing.nextAt ? `每 30 秒换新码（还剩 ${Math.max(0, Math.ceil((pairing.nextAt - now) / 1000))} 秒）` : '每 30 秒换新码'),
                 h('div', null, `配对窗口 ${fmtTime(pairing.expiresAt)} 关闭（还剩 ${fmtLeft(pairing.expiresAt) || '—'}）`),
               ),
             ),
